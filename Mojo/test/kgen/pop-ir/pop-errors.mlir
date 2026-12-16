@@ -34,6 +34,22 @@ kgen.generator @bitcast_scalar(%a: !kgen.scalar<f32>) {
 
 // -----
 
+kgen.generator @bitcast_from_bool(%a: !kgen.scalar<bool>) {
+  // expected-error @below {{'pop.bitcast' op input type '!kgen.scalar<bool>' and result type '!kgen.scalar<ui8>' are cast incompatible}}
+  %0 = pop.bitcast %a : !kgen.scalar<bool> to !kgen.scalar<ui8>
+  hlcf.return
+}
+
+// -----
+
+kgen.generator @bitcast_to_bool(%a: !kgen.simd<8, ui8>) {
+  // expected-error @below {{'pop.bitcast' op input type '!kgen.simd<8, ui8>' and result type '!kgen.simd<8, bool>' are cast incompatible}}
+  %0 = pop.bitcast %a : !kgen.simd<8, ui8> to !kgen.simd<8, bool>
+  hlcf.return
+}
+
+// -----
+
 kgen.generator @bitcast_simd(%a: !kgen.simd<4, f32>) {
   // expected-error @below {{'pop.bitcast' op input type '!kgen.simd<4, f32>' and result type '!kgen.simd<8, f32>' are cast incompatible}}
   %0 = pop.bitcast %a : !kgen.simd<4, f32> to !kgen.simd<8, f32>

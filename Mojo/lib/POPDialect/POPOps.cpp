@@ -110,12 +110,16 @@ LogicalResult BitcastOp::verify() {
       return success();
   }
 
+  // A boolean contributes one bit per lane to a bitcast. Report mismatches
+  // through the same diagnostic as other incompatible types.
+  bool compatible;
   if (inputDType->isBool())
-    return success(*inputSize == outputDTypeWidth * *outputSize);
-  if (outputDType->isBool())
-    return success(*outputSize == inputDTypeWidth * *inputSize);
-  // If the sizes do not match, then we cannot cast.
-  if (inputDTypeWidth * *inputSize == outputDTypeWidth * *outputSize)
+    compatible = *inputSize == outputDTypeWidth * *outputSize;
+  else if (outputDType->isBool())
+    compatible = *outputSize == inputDTypeWidth * *inputSize;
+  else
+    compatible = inputDTypeWidth * *inputSize == outputDTypeWidth * *outputSize;
+  if (compatible)
     return success();
   return emitOpError("input type ") << inputType << " and result type "
                                     << outputType << " are cast incompatible";
