@@ -1046,6 +1046,34 @@ def test_as_context_kernel_chain(ctx: DeviceContext) raises:
             assert_equal(host[i], Float32(15))
 
 
+def test_recording_context_resets_owner(ctx: DeviceContext) raises:
+    comptime length = 17
+    var buf = ctx.enqueue_create_buffer[.float32](length)
+    var add = ctx.compile_function[Kernels.add_in_place]()
+
+    def build(mut builder: DeviceGraphBuilder) raises {imm}:
+        with builder.recording_context() as rec:
+            rec.enqueue_memset(buf, Float32(0))
+            rec.enqueue_function(
+                add,
+                buf,
+                Int32(77),
+                Int32(length),
+                grid_dim=1,
+                block_dim=32,
+            )
+
+    var graph = DeviceGraph.create(ctx, build)
+    for i in range(3):
+        # A reset executed only while building would leave this sentinel.
+        buf.enqueue_fill(Float32(i + 1))
+        graph.replay()
+        ctx.synchronize()
+        with buf.map_to_host() as host:
+            for j in range(length):
+                assert_equal(host[j], Float32(77))
+
+
 def test_create_buffer(ctx: DeviceContext) raises:
     print("Test allocating graph-owned device and host buffers.")
     comptime length = 1024

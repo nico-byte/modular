@@ -1246,6 +1246,13 @@ struct DeviceGraphBuilder[arena_origin: ImmOrigin](Movable):
         (`synchronize()`, events, timers) raise, because they observe a
         device-side result that does not exist until replay.
 
+        To reset an existing buffer at each replay, call
+        `rec.enqueue_memset(buffer, value)` on this recording context.
+        `buffer.enqueue_fill(value)` uses the buffer's own context, which
+        can be the backing context even when allocation was requested
+        through `rec`. Keep external buffers alive through the final replay.
+        Use `create_buffer` and `add_memset` for graph-owned scratch storage.
+
         Returns:
             A `DeviceContext` that records into this builder.
 
