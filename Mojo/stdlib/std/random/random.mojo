@@ -430,3 +430,69 @@ def shuffle[T: Copyable, //](mut list: List[T]):
     for i in reversed(range(len(list))):
         var j = Int(random_ui64(0, UInt64(i)))
         list.swap_elements(i, j)
+
+
+def get_rng_state() -> List[Int]:
+    """Returns an independent snapshot of the shared host Philox stream.
+
+    The layout contains two key words, four counter words, four cached
+    words and the next lane index. Use this version's state between draws,
+    without concurrent access to the shared stream.
+
+    Returns:
+        Eleven integers in stream order.
+
+    Example:
+
+    ```mojo
+    from std.random import get_rng_state
+
+    var saved = get_rng_state()
+    ```
+    """
+    var g = _get_global_random_state()[]._generator.copy()
+    var words = List[Int]()
+    for i in range(2):
+        words.append(Int(g._rng._key[i]))
+    for i in range(4):
+        words.append(Int(g._rng._counter[i]))
+    for i in range(4):
+        words.append(Int(g._cache[i]))
+    words.append(g._cache_index)
+    return words^
+
+
+def set_rng_state(words: List[Int]) raises:
+    """Restores the shared host Philox stream between draws.
+
+    Args:
+        words: A snapshot from `get_rng_state()` with the same layout.
+
+    Raises:
+        An error for an invalid length, word or lane index. Invalid inputs
+        leave the current state intact.
+
+    Example:
+
+    ```mojo
+    from std.random import get_rng_state, random_float64, set_rng_state
+
+    var saved = get_rng_state()
+    var x = random_float64()
+    set_rng_state(saved)
+    var y = random_float64()  # Repeats x.
+    ```
+    """
+    if len(words) != 11 or words[10] > 4:
+        raise Error("Invalid Philox state length or cache index")
+    for w in words:
+        if w < 0 or w > 4294967295:
+            raise Error("Invalid Philox state word")
+    var g = _get_global_random_state()[]._generator.copy()
+    for i in range(2):
+        g._rng._key[i] = UInt32(words[i])
+    for i in range(4):
+        g._rng._counter[i] = UInt32(words[i + 2])
+        g._cache[i] = UInt32(words[i + 6])
+    g._cache_index = words[10]
+    _get_global_random_state()[]._generator = g^
