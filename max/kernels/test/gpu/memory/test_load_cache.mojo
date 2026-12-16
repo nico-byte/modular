@@ -35,9 +35,24 @@ def load_value[
     ](ptr)
 
 
+def load_at_offset(ptr: ImmPointer[Float32, ImmutAnyOrigin]) -> SIMD[.float32, 4]:
+    return load[width=4, read_only=True](ptr, 4)
+
+
 def test_load() raises:
     assert_true(
-        "ld.global "
+        "ld.global.nc.u32 "
+        in _compile_code[load_value[dtype=.float32, read_only=True]]()
+    )
+    assert_true(
+        "ld.global.cg.u32 "
+        in _compile_code[
+            load_value[dtype=.float32, cache_policy=CacheOperation.GLOBAL]
+        ]()
+    )
+    assert_true("ld.global.nc.v4.u32 " in _compile_code[load_at_offset]())
+    assert_true(
+        "ld.global.L2::128B.u32 "
         in _compile_code[
             load_value[width=1, prefetch_size=128], emission_kind="asm"
         ]()

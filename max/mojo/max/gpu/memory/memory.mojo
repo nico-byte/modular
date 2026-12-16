@@ -2787,6 +2787,7 @@ def _load_impl[
         return bitcast[dtype, width](
             _load_impl[
                 width=width,
+                read_only=read_only,
                 prefetch_size=prefetch_size,
                 cache_policy=cache_policy,
                 eviction_policy=eviction_policy,
@@ -2804,6 +2805,7 @@ def _load_impl[
         return bitcast[dtype, width](
             _load_impl[
                 width=(bytes_to_load // size_of[DType.uint32]()),
+                read_only=read_only,
                 prefetch_size=prefetch_size,
                 cache_policy=cache_policy,
                 eviction_policy=eviction_policy,
@@ -2832,12 +2834,13 @@ def _load_impl[
     var res = SIMD[dtype, width]()
 
     comptime if width == 1:
+        comptime result_constraint = "=l,l" if dtype_bitwidth == 64 else "=r,l"
         var tmp = inlined_assembly[
-            "ld.global " + cache_policy_inst + cache_operation + " $0, [$2];",
+            instruction_name + " $0, [$1];",
             Scalar[dtype],
-            constraints="=r,l,r",
+            constraints=result_constraint,
             has_side_effect=True,
-        ](ptr.unsafe_bitcast[NoneType](), res[0])
+        ](ptr.unsafe_bitcast[NoneType]())
         return SIMD[dtype, width](tmp)
     elif width == 2:
         var tmp = inlined_assembly[
@@ -2896,6 +2899,7 @@ def _load_impl[
     else:
         var lhs = _load_impl[
             width=width // 2,
+            read_only=read_only,
             prefetch_size=prefetch_size,
             cache_policy=cache_policy,
             eviction_policy=eviction_policy,
@@ -2903,6 +2907,7 @@ def _load_impl[
         ](ptr)
         var rhs = _load_impl[
             width=width // 2,
+            read_only=read_only,
             prefetch_size=prefetch_size,
             cache_policy=cache_policy,
             eviction_policy=eviction_policy,
@@ -2993,6 +2998,7 @@ def load[
     """
     return _load_impl[
         width=width,
+        read_only=read_only,
         prefetch_size=prefetch_size,
         cache_policy=cache_policy,
         eviction_policy=eviction_policy,
