@@ -25,6 +25,8 @@ secure and should not be used for security-sensitive applications.
 """
 
 from .random import (
+    get_rng_state,
+    set_rng_state,
     rand,
     randint,
     randn,
