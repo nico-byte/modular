@@ -21,6 +21,7 @@ from std.math import floor
 
 from std.sys import (
     CompilationTarget,
+    get_defined_bool,
     bit_width_of,
     is_amd_gpu,
     is_apple_gpu,
@@ -635,6 +636,9 @@ def exp[
         if not __is_run_in_comptime_interpreter:
             return comptime (hook.value())(x)
 
+    comptime if get_defined_bool["EMBER_ACCURATE_MATH"]():
+        return _exp_extended(x)
+
     comptime if is_gpu():
         comptime if dtype in (DType.float16, DType.float32):
             return exp2(x * log2e)
@@ -656,6 +660,31 @@ def exp[
     var k = floor(xc.fma(log2e, 0.5))
     var r = k.fma(neg_ln2, xc)
     return max(_ldexp_impl(_exp_taylor(r), k), xc)
+
+
+@inline(.always)
+def _exp_extended[
+    dtype: DType, width: SIMDLength, //
+](x: SIMD[dtype, width]) -> type_of(x) where dtype.is_floating_point():
+    comptime if dtype == .bfloat16:
+        # Even with ordinary f32 arithmetic, native x86 narrowing can flush
+        # a representable bfloat16 subnormal.
+        return _narrow_f32_to_bf16_bits(exp(x.cast[.float32]()))._refine[
+            dtype
+        ]()
+    elif dtype not in (DType.float32, DType.float64):
+        return exp(x.cast[.float32]()).cast[dtype]()
+
+    # Limit only the exponent conversion. The endpoints already round to
+    # zero or infinity. Split ln(2) keeps the remainder accurate for large k.
+    comptime is_f64 = dtype == .float64
+    comptime ln2_hi = Scalar[dtype](_LN2_HI_F64 if is_f64 else 6.9314575195e-01)
+    comptime ln2_lo = Scalar[dtype](_LN2_LO_F64 if is_f64 else 1.4286067653e-06)
+    comptime limit = Scalar[dtype](750.0 if is_f64 else 105.0)
+    var xc = isnan(x).select(type_of(x)(0), x.clamp(-limit, limit))
+    var k = floor(xc.fma(log2e, 0.5))
+    var m = _exp_kernel(xc - k * ln2_hi, k * ln2_lo)
+    return isnan(x).select(x, _scale_pow2(m, k))
 
 
 @inline(.always)
@@ -1003,8 +1032,12 @@ def log[
         )
 
     comptime if is_nvidia_gpu() and dtype == .float32:
-        comptime ln2 = 0.69314718055966295651160180568695068359375
-        return ln2 * log2(x)
+        comptime if not get_defined_bool["EMBER_ACCURATE_MATH"]():
+            return 0.69314718055966295651160180568695068359375 * log2(x)
+        # Approximate log2 loses most significant bits on either side of 1.
+        var r = _log_accurate(x)
+        r = x.eq(inf[dtype]()).select(x, r)
+        return x.eq(0).select(-inf[dtype](), x.gt(0).select(r, nan[dtype]()))
 
     return _log_base[27](x)
 
@@ -1179,6 +1212,9 @@ def tanh[
         if not __is_run_in_comptime_interpreter:
             return comptime (hook.value())(x)
 
+    comptime if get_defined_bool["EMBER_ACCURATE_MATH"]():
+        return _tanh_extended(x)
+
     comptime if is_nvidia_gpu():
         comptime instruction = "tanh.approx.f32"
 
@@ -1245,6 +1281,20 @@ def tanh[
     ](x_squared)
 
     return numerator / denominator
+
+
+@inline(.always)
+def _tanh_extended[
+    dtype: DType, width: SIMDLength, //
+](x: SIMD[dtype, width]) -> type_of(x) where dtype.is_floating_point():
+    comptime if dtype not in (DType.float32, DType.float64):
+        return tanh(x.cast[.float32]()).cast[dtype]()
+
+    # expm1 retains small arguments. Keep the denominator in [1, 2]
+    # and avoid overflow when doubling a very large input.
+    var a = min(abs(x), type_of(x)(20))
+    var e = expm1(-2 * a)
+    return isnan(x).select(x, copysign((-e) / (e + 2), x))
 
 
 # ===----------------------------------------------------------------------=== #

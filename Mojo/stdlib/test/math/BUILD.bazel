@@ -14,7 +14,7 @@ _PLATFORM_CONSTRAINTS = {
         copts = [
             "--debug-level",
             "full",
-        ],
+        ] + (["-D", "EMBER_ACCURATE_MATH=1"] if src == "test_exp_edges.mojo" else []),
         target_compatible_with = _PLATFORM_CONSTRAINTS.get(src, []),
         deps = [
             "@mojo//:std",
