@@ -1,6 +1,23 @@
-# Build Mojo 1.2.0+ember.3 for NVIDIA
+# Build Mojo 1.2.0+ember.4 for NVIDIA
 
 This Linux x86-64 experiment builds the stable Mojo frontend with built-in NVPTX support. The compiler source and backend are already in this repository. No compiler plugin or separate patch is required to build the fork.
+
+## Variadic callbacks
+
+A named pack can end the inferred part of a parameter list. In
+`def apply[*Ts: Movable, //, offset: Int](values: Tuple[*Ts])`, an
+explicit `apply[3]((1, 2))` binds 3 to `offset` and infers two types
+from the tuple. A bare star or an intervening keyword-only parameter
+still precludes that separator.
+
+The parser can also fold `len(Ts)` in a dependent callback signature
+such as `def(Array[Int, len(Ts)]) thin -> Int`. The built-in
+`TypeList` overload exposes the pack size during inference. A mismatched
+array width remains an error. This change does not add a general
+compile-time evaluator for arbitrary `Sized` implementations.
+
+The test command below includes marker diagnostics, variadic binding,
+pack inference, callback execution, and rejection of an incorrect width.
 
 ## Release recipe
 
@@ -34,11 +51,11 @@ Keep official SDKs in a separate shell. See [Ember validation](EMBER.md) for the
 
 ## Release identity
 
-The release sources are based on upstream 527d069ee11a41ac5320af1f9402db0a66b2b868. The compiler retains the tested base stamp `0d89f5ee` from the stable Ember patches. The actual backend commit is `7c1d695a7c6991f5cb58c64b5f8868798dadaef1`. The source check compares the staged tree, excluding this recipe directory, to the backend tree `472c6d9aa3ef8baeee4128df975287c544526063` in a temporary Git index. It rejects unstaged changes and untracked sources. LLVM remains pinned at 8d4fc8f1d17e64e1826346a0230a87b50ec371e4.
+The release sources are based on upstream 527d069ee11a41ac5320af1f9402db0a66b2b868. The compiler retains the tested base stamp `0d89f5ee` from the stable Ember patches. The actual backend commit is `7c1d695a7c6991f5cb58c64b5f8868798dadaef1`. The compiler and standard library changes through `46b7ad404e3004b837817e18e0621bfbe42c846f` use that same base stamp. The source check compares the staged tree, excluding this recipe directory, to the source tree `76f3802d252785eb55cc5f8ed12cdb1edd29ca90` in a temporary Git index. It rejects unstaged changes and untracked sources. LLVM remains pinned at 8d4fc8f1d17e64e1826346a0230a87b50ec371e4.
 
 Bazel builds the CLI, LLD, CompilerRT and std.mojoc. The staged compiler precompiles max.mojoc using relative source paths for stable output. The pinned max-core 26.7.0 Linux wheel supplies libNVPTX, libAsyncRTMojoBindings, libmax, libMGPRT and libnixl. The recipe checks wheel hashes, installed file records and binary digests. The driver supplies libcuda. The assembler uses the nvPTXCompiler 13.4 API directly.
 
-The 13 hashes in reference.sha256 were reproduced across two checkout locations with a shared local action cache. Paths in manifest.json, caches and activation scripts are outside this comparison. Cross-machine and independent cold-build byte reproducibility remain unverified. For a source release, retain this recipe and the in-tree backend, [license](../../LICENSE), [notices](../../Licenses/) and [donor provenance](adapter/donor-files.txt). The embedded initialization test has its own [Ember license](adapter/probes/EMBER_LICENSE). Obtain the runtime separately under its own terms. Keep staged libraries and build outputs out of the release.
+The 13 hashes in reference.sha256 cover the staged outputs of this recipe. Paths in manifest.json, caches and activation scripts are outside this comparison. Cross-machine and independent cold-build byte reproducibility remain unverified. For a source release, retain this recipe and the in-tree backend, [license](../../LICENSE), [notices](../../Licenses/) and [donor provenance](adapter/donor-files.txt). The embedded initialization test has its own [Ember license](adapter/probes/EMBER_LICENSE). Obtain the runtime separately under its own terms. Keep staged libraries and build outputs out of the release.
 
 ## Build resources
 
