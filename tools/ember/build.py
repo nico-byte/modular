@@ -83,7 +83,7 @@ args = [
     "--curses=no",
     "-c",
     "opt",
-    "--//:mojo_version_label=+ember.5.dev1",
+    "--//:mojo_version_label=+ember.5.dev2",
     # Frozen stable source stamp. See README.md for the backend revision.
     "--//:modular_version_sha=0d89f5ee",
     "--//:max_version_label=",
@@ -93,6 +93,8 @@ args = [
             "--nocache_test_results",
             "--test_output=errors",
             "//Mojo/test/kgen:pop-ir/pop-errors.mlir.test",
+            "//Mojo/test/mojo-integration:splat_inference.mojo.test",
+            "//Mojo/test/mojo-integration:splat_inference_error.mojo.test",
             "//Mojo/test/mojo-integration:splat_callback.mojo.test",
             "//Mojo/test/mojo-integration:splat_callback_error.mojo.test",
             "//Mojo/test/mojo-integration:function_thunks.mojo.test",

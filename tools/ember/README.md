@@ -1,4 +1,4 @@
-# Build Mojo 1.2.0+ember.5.dev1 for NVIDIA
+# Build Mojo 1.2.0+ember.5.dev2 for NVIDIA
 
 This Linux x86-64 experiment builds the stable Mojo frontend with built-in NVPTX support. The compiler source and backend are already in this repository. No compiler plugin or separate patch is required to build the fork.
 
@@ -22,6 +22,16 @@ as the type matcher. A trailing implicit origin no longer gets passed as
 the SIMD width. The tests exercise three inputs and two outputs, repeated
 integer parameters and a partially bound callback. They also check
 rejection of the wrong arity, element type or width.
+
+When a fixed callback supplies both lists, the parser can infer separate
+input and output counts from its signature. For example, with the
+[callback type and operator](../../Mojo/test/mojo-integration/splat_inference.mojo)
+in the regression test, `widths[op]()` prints `3 2`. A fixed prefix
+is excluded from the input count. Each element must still match its
+generated type, including for nonuniform `TypeList.tabulate` lists.
+Counts must be direct outer `Int` parameters. The matcher does not
+solve expressions such as `n + k` or bind a callback-local SIMD width
+to the number of inputs.
 
 The test command below includes marker diagnostics, variadic binding,
 pack inference, callback execution, and rejection of an incorrect width.
@@ -58,7 +68,7 @@ Keep official SDKs in a separate shell. See [Ember validation](EMBER.md) for the
 
 ## Release identity
 
-The development snapshot builds on d16ed8bf8589f49e87c7a78c77ac3edd3586a76c with the local callback patch. The sources are based on upstream 527d069ee11a41ac5320af1f9402db0a66b2b868. The compiler retains the tested base stamp `0d89f5ee` from the stable Ember patches. The actual backend commit is `7c1d695a7c6991f5cb58c64b5f8868798dadaef1`. The compiler and standard library changes through `46b7ad404e3004b837817e18e0621bfbe42c846f` use that same base stamp. The source check compares the staged tree, excluding this recipe directory, to the source tree `c5da2a329e51d25758e488ca71cdd2b323aed597` in a temporary Git index. It rejects unstaged changes and untracked sources. LLVM remains pinned at 8d4fc8f1d17e64e1826346a0230a87b50ec371e4.
+The development snapshot builds on 76d7900c9ea5ea68b67e77712084e4cdcfd4caaa with the local count inference patch. The sources are based on upstream 527d069ee11a41ac5320af1f9402db0a66b2b868. The compiler retains the tested base stamp `0d89f5ee` from the stable Ember patches. The actual backend commit is `7c1d695a7c6991f5cb58c64b5f8868798dadaef1`. The compiler and standard library changes through `46b7ad404e3004b837817e18e0621bfbe42c846f` use that same base stamp. The source check compares the staged tree, excluding this recipe directory, to the source tree `65b9b015190977480338d875023202844cd121eb` in a temporary Git index. It rejects unstaged changes and untracked sources. LLVM remains pinned at 8d4fc8f1d17e64e1826346a0230a87b50ec371e4.
 
 Bazel builds the CLI, LLD, CompilerRT and std.mojoc. The staged compiler precompiles max.mojoc using relative source paths for stable output. The pinned max-core 26.7.0 Linux wheel supplies libNVPTX, libAsyncRTMojoBindings, libmax, libMGPRT and libnixl. The recipe checks wheel hashes, installed file records and binary digests. The driver supplies libcuda. The assembler uses the nvPTXCompiler 13.4 API directly.
 
