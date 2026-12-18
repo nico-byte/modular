@@ -181,6 +181,29 @@ static void appendLocallyDefinedParam(Type paramType,
   evaluator.appendIndexBinding(ParamDeclRefAttr::get(name, paramType));
 }
 
+std::optional<SmallVector<int64_t>>
+ParamMatcher::getFunctionParamIndices(FnTypeGeneratorType actual,
+                                      FnTypeGeneratorType expected) {
+  ArrayRef<Type> params = actual.getInputParamTypes();
+  if (params.size() > expected.getInputParamTypes().size())
+    return std::nullopt;
+
+  SmallVector<int64_t> indices;
+  for (auto [idx, type] : llvm::enumerate(expected.getInputParamTypes())) {
+    if (!params.empty() && params.front() == type) {
+      indices.push_back(idx);
+      params = params.drop_front();
+      continue;
+    }
+    auto kind = expected.getParamListAttrs().getPassingKind(idx);
+    if (kind != PassingKind::Inferred && kind != PassingKind::Implicit)
+      return std::nullopt;
+  }
+  if (!params.empty())
+    return std::nullopt;
+  return indices;
+}
+
 LogicalResult ParamMatcher::matchFunctionTypes(FnTypeGeneratorType actual,
                                                FnTypeGeneratorType expected) {
   // FIXME: "actual" ends up with parameter names sometimes, not always index
@@ -196,43 +219,20 @@ LogicalResult ParamMatcher::matchFunctionTypes(FnTypeGeneratorType actual,
   // TODO: Consider default parameter values and enable parameter inference to
   // reconcile differences. For now we do a hack to allow VariadicPack to work,
   // allowing inferred params only.
-  size_t nextActualParamIdx = 0;
-
-  if (expected.getInputParamTypes().size() < actual.getInputParamTypes().size())
+  auto indices = getFunctionParamIndices(actual, expected);
+  if (!indices)
     return error(MatchFailure::Unclassified{});
 
   ParameterEvaluator actualEvaluator(shared.getParameterEvaluator());
   ParameterEvaluator expectedEvaluator(shared.getParameterEvaluator());
 
-  // Match up and shadow the parameter defined by the FnTypeGenerator
-  for (auto [idx, pType] : llvm::enumerate(expected.getInputParamTypes())) {
-    // These always exist in 'expected', install a binding for the param to make
-    // the two signature lists consistent.
-    appendLocallyDefinedParam(expectedEvaluator.getReboundType(pType),
+  // Shadow all expected parameters, including the ones skipped by the callee.
+  for (Type type : expected.getInputParamTypes())
+    appendLocallyDefinedParam(expectedEvaluator.getReboundType(type),
                               expectedEvaluator);
-
-    // Ran out of params or mismatch on types.
-    if (nextActualParamIdx >= actual.getInputParamTypes().size() ||
-        actual.getInputParamTypes()[nextActualParamIdx] != pType) {
-
-      if (expected.getParamListAttrs().getPassingKind(idx) !=
-              PassingKind::Inferred &&
-          expected.getParamListAttrs().getPassingKind(idx) !=
-              PassingKind::Implicit)
-        return error(MatchFailure::Unclassified{});
-      // Make sure to put a parameter binding in even though it doesn't exist in
-      // 'actual'.
-      continue;
-    }
-
-    // If the types match and the parameter exists in 'actual', install the same
-    // binding we used for expected.
+  for (int64_t idx : *indices)
     actualEvaluator.appendIndexBinding(
         expectedEvaluator.getIndexBindings()[idx]);
-    ++nextActualParamIdx;
-  }
-  if (nextActualParamIdx != actual.getInputParamTypes().size())
-    return error(MatchFailure::Unclassified{});
 
   auto actualFnTp =
       cast<FuncType>(actualEvaluator.getReboundType(actual.getBody()));

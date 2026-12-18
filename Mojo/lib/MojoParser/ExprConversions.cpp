@@ -511,6 +511,15 @@ static FnOp generateConversionThunk(Attribute key, ASTDecl &moduleDecl,
   ArrayRef<TypedAttr> calleeParamValues =
       ArrayRef(paramValues)
           .take_back(actualSignature.getInputParamTypes().size());
+  // An expected-only implicit parameter may follow a matched parameter
+  // (e.g. the origin of a variadic argument after a SIMD width). Use the
+  // matcher's indices instead of forwarding that origin as the width.
+  SmallVector<TypedAttr> selectedParams;
+  if (keyValues.size() == 3) {
+    for (int64_t idx : cast<mlir::DenseI64ArrayAttr>(keyValues[2]).asArrayRef())
+      selectedParams.push_back(paramValues[idx]);
+    calleeParamValues = selectedParams;
+  }
   TypedAttr calleeParam =
       BindParamsAttr::get(calleeGenerator.getContext(), calleeGenerator,
                           calleeParamValues, &shared.getEvaluationContext());
@@ -734,8 +743,23 @@ static CValue convertFunctionGeneratorValue(CValue value, const ExprNode *expr,
         ArrayRef(thunkParamTypes).take_front(mentionedParamRefs.size()),
         reparamActualForThunkKey);
   }
-  Attribute key = ArrayAttr::get(
-      ctx, {TypeAttr::get(keyActualType), TypeAttr::get(thunkSignature)});
+  SmallVector<Attribute> keyParts{TypeAttr::get(keyActualType),
+                                  TypeAttr::get(thunkSignature)};
+  // The reduced thunk signature no longer records passing kinds. Keep the
+  // exact mapping in the thunk key when the signatures differ in arity.
+  if (!actual.getInputParamTypes().empty() &&
+      actual.getInputParamTypes().size() != expected.getInputParamTypes().size()) {
+    auto indices = ParamMatcher::getFunctionParamIndices(actual, expected);
+    if (!indices) {
+      emitter.emitError(expr->getLoc(), "cannot match callback parameters");
+      dest.resetForError(emitter);
+      return {};
+    }
+    for (int64_t &idx : *indices)
+      idx += mentionedParamRefs.size();
+    keyParts.push_back(mlir::DenseI64ArrayAttr::get(ctx, *indices));
+  }
+  Attribute key = ArrayAttr::get(ctx, keyParts);
   FnOp thunk = emitter.shared.getOrCreateFunctionThunk(
       key, generateConversionThunk, expr->getLoc());
   if (!thunk) {
