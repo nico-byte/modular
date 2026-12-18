@@ -1,0 +1,6 @@
+90f2230d3a02896060847e9d5c8d6cb863cd062b Mojo/lib/Compiler/ObjectCompiler/Target/max_license/NVPTX/NVPTXBackend.cpp
+54ca0e2a1ce49d02293fdf57cb9d02bbfe45a622 Mojo/lib/KGENToLLVM/Target/max_license/NVPTX/NVPTXLowering.cpp
+acfe123c3eb3b9b63774322cea517675e64ad966 Mojo/lib/Target/max_license/NVPTX/NVPTXTraits.cpp
+81355d7bd81f7cd05c21445be6c0c47b1e7519b0 Mojo/lib/Target/max_license/NVPTX/NVPTXTraits.h
+75549756eb576b728f3cb34fe2c5a600e65fc313 Mojo/lib/KGENToLLVM/Target/max_license/GPUCommon.cpp
+6486f1019ab228ed522076a94fa6ce4952ff2377 Mojo/lib/KGENToLLVM/Target/max_license/GPUCommon.h

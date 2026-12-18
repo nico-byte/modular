@@ -1,0 +1,1 @@
+max-core==26.7.0 --hash=sha256:59bd4c95b0e41ae1f006f65ab6e6270413b84a673b9ffc7fb6849eaf67c4119a

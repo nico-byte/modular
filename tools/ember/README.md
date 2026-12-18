@@ -1,0 +1,49 @@
+# Build Mojo 1.2.0+ember.3 for NVIDIA
+
+This Linux x86-64 experiment builds the stable Mojo frontend with built-in NVPTX support. The compiler source and backend are already in this repository. No compiler plugin or separate patch is required to build the fork.
+
+## Release recipe
+
+Use a fresh Git checkout of the desired release or a clean checkout of the upstream tag with the release patch applied using `git apply --index`. From the repository root run the following in a fresh bash shell. Stay in tools/ember for the remaining commands.
+
+```bash
+cd tools/ember
+bash runtime.sh
+.runtime/bin/python -I build.py --check
+.runtime/bin/python -I build.py
+.runtime/bin/python -I stage.py
+.runtime/bin/python -I verify.py stage
+(cd stage && sha256sum --quiet -c ../reference.sha256)
+bash smoke.sh
+bash adapter/check.sh
+PATH="$PWD/.runtime/bin:$PATH" bash adapter/libraries.sh
+.runtime/bin/python -I build.py --test
+```
+
+The build host needs Git, bash, curl, binutils, uv, Python 3.12, glibc 2.34 or later, a working native toolchain, user systemd scopes, cgroup v2 and sufficient shared memory in /dev/shm. Use a Linux filesystem under WSL2. Dependency downloads need network access. The runtime probe uses nvidia-smi. The GPU assertions target the RTX 5060 Ti with driver 621.40. See [adapter tests](adapter/README.md) for numerical limits and the optional PDL overlap test that timed out on both stock and patched compilers.
+
+The scripts create .runtime and stage locally. Activation affects the current shell only.
+
+```bash
+source stage/activate.sh
+mojo --version
+mojo run kernel.mojo  # expect 42
+```
+
+Keep official SDKs in a separate shell. See [Ember validation](EMBER.md) for the pinned application checkout and Python tests. No training data is needed.
+
+## Release identity
+
+The release sources are based on upstream 527d069ee11a41ac5320af1f9402db0a66b2b868. The compiler retains the tested base stamp `0d89f5ee` from the stable Ember patches. The actual backend commit is `7c1d695a7c6991f5cb58c64b5f8868798dadaef1`. The source check compares the staged tree, excluding this recipe directory, to the backend tree `472c6d9aa3ef8baeee4128df975287c544526063` in a temporary Git index. It rejects unstaged changes and untracked sources. LLVM remains pinned at 8d4fc8f1d17e64e1826346a0230a87b50ec371e4.
+
+Bazel builds the CLI, LLD, CompilerRT and std.mojoc. The staged compiler precompiles max.mojoc using relative source paths for stable output. The pinned max-core 26.7.0 Linux wheel supplies libNVPTX, libAsyncRTMojoBindings, libmax, libMGPRT and libnixl. The recipe checks wheel hashes, installed file records and binary digests. The driver supplies libcuda. The assembler uses the nvPTXCompiler 13.4 API directly.
+
+The 13 hashes in reference.sha256 were reproduced across two checkout locations with a shared local action cache. Paths in manifest.json, caches and activation scripts are outside this comparison. Cross-machine and independent cold-build byte reproducibility remain unverified. For a source release, retain this recipe and the in-tree backend, [license](../../LICENSE), [notices](../../Licenses/) and [donor provenance](adapter/donor-files.txt). The embedded initialization test has its own [Ember license](adapter/probes/EMBER_LICENSE). Obtain the runtime separately under its own terms. Keep staged libraries and build outputs out of the release.
+
+## Build resources
+
+The wrapper uses six jobs, 12,000 MB scheduler memory, a 14 GiB scope limit, 1 GiB swap limit and a 60-minute guard per invocation. Leave room for Bazel in addition to the 64 GiB free-space reserve. If interrupted, inspect the guard condition and repeat the same build command. The --check option verifies source and arguments without compiling. Remote action caching, remote execution and build event uploads are disabled.
+
+- `EMBER_BAZEL_CACHE` sets an absolute cache root outside the repo. It defaults to a sibling directory named .ember-bazel.
+- `EMBER_DISK_CACHE` sets the absolute action cache path. An empty value disables the disk action cache. Share only trusted caches.
+- `EMBER_DISK_GUARDS` adds comma-separated mount and GiB pairs for host volumes behind dynamic WSL disks.

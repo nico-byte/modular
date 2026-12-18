@@ -1,0 +1,7 @@
+/.runtime/
+/stage/
+/stage.new-*/
+/smoke.*/
+/ember-test.*/
+/adapter/run.*/
+/adapter/library.*/
