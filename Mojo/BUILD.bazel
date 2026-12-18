@@ -1205,6 +1205,7 @@ modular_cc_library(
         ":HLCFDialectAnalysis",
         ":KGENDialect",
         ":ObjectCompiler.headers",  # For MetalAddressSpace.h
+        "//Support:Compiler",
         ":TargetLowering",
         ":ToolCommon",
         "//Support:DebugInfoTransforms",

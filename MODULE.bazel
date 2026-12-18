@@ -88,6 +88,7 @@ llvm_source = use_extension("//bazel/public-patches:llvm_source.bzl", "llvm_sour
 use_repo(llvm_source, "llvm-raw")
 
 llvm_configure = use_extension("//bazel/public-patches:llvm_project.bzl", "llvm_configure")
+llvm_configure.configure(extra_targets = ["NVPTX"])
 use_repo(llvm_configure, "llvm-project")
 
 cfg_workaround = use_repo_rule("//bazel/internal:cfg_workaround.bzl", "cfg_workaround")

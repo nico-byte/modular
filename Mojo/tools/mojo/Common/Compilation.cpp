@@ -27,6 +27,7 @@
 #include "mlir/Support/Timing.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/IR/PassTimingInfo.h"
+#include "llvm/Support/DynamicLibrary.h"
 #include "llvm/Support/FileSystem.h"
 #include "llvm/Support/FormatVariadic.h"
 #include "llvm/Support/JSON.h"
@@ -39,6 +40,28 @@
 using namespace M;
 using namespace KGEN;
 using namespace LIT;
+
+#if defined(__linux__) && !MLRT_ACCELERATOR_SUPPORT
+// The public Mojo 1.2.0 release has no MLRT device query implementation.
+// Ask the CUDA driver for visible ordinal zero. Never create a context.
+// An absent driver or no visible device leaves host compilation available.
+static std::string detectNvidiaTarget() {
+  auto lib = llvm::sys::DynamicLibrary::getPermanentLibrary("libcuda.so.1");
+  if (!lib.isValid())
+    return {};
+  auto init = reinterpret_cast<int (*)(unsigned)>(
+      lib.getAddressOfSymbol("cuInit"));
+  auto deviceGet = reinterpret_cast<int (*)(int *, int)>(
+      lib.getAddressOfSymbol("cuDeviceGet"));
+  auto capability = reinterpret_cast<int (*)(int *, int *, int)>(
+      lib.getAddressOfSymbol("cuDeviceComputeCapability"));
+  int device = 0, major = 0, minor = 0;
+  if (!init || !deviceGet || !capability || init(0) ||
+      deviceGet(&device, 0) || capability(&major, &minor, device) || major <= 0)
+    return {};
+  return "nvidia:sm_" + std::to_string(major) + std::to_string(minor);
+}
+#endif
 
 ErrorOr<CommonParseResult> M::parseCommonMojoArguments(
     State &state, llvm::SourceMgr &sourceManager, MLIRContext &ctx,
@@ -575,6 +598,10 @@ ErrorOrSuccess M::parseTargetOptions(
   else {
     compilationOptions.targetAccelerator =
         M::Driver::Device::getAcceleratorArchOrEmpty();
+  }
+#elif defined(__linux__)
+  else {
+    compilationOptions.targetAccelerator = detectNvidiaTarget();
   }
 #endif
 
