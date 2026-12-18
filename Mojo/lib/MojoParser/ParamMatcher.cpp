@@ -865,6 +865,22 @@ LogicalResult ParamMatcher::matchParams(TypedAttr actualAttr,
       }
       expectedAttr = state.evaluator.getReboundAttribute(expectedAttr);
       expectedType = state.evaluator.getReboundType(expectedType);
+      // A TypeList value has no fields. Under a callback binder its type
+      // now reflects inferred counts, but the original value still refers to
+      // the outer parameters. Compare the fully rebound type before casting.
+      if (paramIndexRefDepth &&
+          isEqualCanon(actualAttr.getType(), expectedType)) {
+        auto actual = dyn_cast<LITStructAttr>(actualAttr);
+        auto expected = dyn_cast<LITStructAttr>(expectedAttr);
+        auto type = dyn_cast<LIT::StructType>(expectedAttr.getType());
+        if (actual && expected && actual.getValues().empty() &&
+            expected.getValues().empty() && type &&
+            type.getSymbol().getLeafReference().strref() == "TypeList" &&
+            type.getParamValues().size() == 2 &&
+            isa<ParamListTabulateAttr>(type.getParamValues()[1]))
+          return success();
+      }
+
       if (IREmitter::canImplicitlyConvertToType(
               {actualAttr, expr}, expectedType, emitter.getDeclScope())) {
         actualAttr = emitter.emitPValue({actualAttr, expr}, EC_TypeParamValue,
@@ -1070,6 +1086,38 @@ LogicalResult ParamMatcher::matchParams(TypedAttr actualAttr,
   }
 
   if (auto actualVar = dyn_cast<ParamListAttr>(actualAttr)) {
+    if (auto tab = dyn_cast<ParamListTabulateAttr>(expectedAttr)) {
+      // TypeList.tabulate (including splat) takes the builtin index of an
+      // Int. Infer only a direct count parameter owned by the outer scope,
+      // never an expression or a reference to a callback-local parameter.
+      if (auto toIndex = dyn_cast<CastToBuiltinAttr>(tab.getCount())) {
+        auto field = dyn_cast<LIT::StructExtractAttr>(toIndex.getArg());
+        auto ref = field ? dyn_cast<ParamIndexRefAttr>(field.getStructValue())
+                         : ParamIndexRefAttr();
+        if (ref && ref.getDepth() == paramIndexRefDepth) {
+          IREmitter emitter(state.getDeclScope(), EC_ParameterList);
+          auto count = emitter
+                           .emitInt(actualVar.getValues().size(),
+                                    state.declScope.getLoc(), EC_ParameterList)
+                           .getIfPValue();
+          if (!count || !isEqualCanon(count.getType(), ref.getType()))
+            return error(MatchFailure::Unclassified{});
+          PROP(matchParams(count, ref));
+
+          // Preserve the generator's scope (e.g. SIMD width) and check every
+          // element, including those produced by nonuniform tabulations.
+          auto length = IntegerAttr::get(tab.getCount().getType(),
+                                         actualVar.getValues().size());
+          auto list =
+              shared.getEvaluationContext().getAndFold<ParamListTabulateAttr>(
+                  tab.getType(), length, tab.getGenerator());
+          if (!list || !isa<ParamListAttr>(list))
+            return error(MatchFailure::Unclassified{});
+          return matchParams(actualVar, list);
+        }
+      }
+    }
+
     if (auto expectedVar = dyn_cast<ParamListAttr>(expectedAttr)) {
       if (actualVar.getValues().size() != expectedVar.getValues().size())
         return error(MatchFailure::Unclassified{});
