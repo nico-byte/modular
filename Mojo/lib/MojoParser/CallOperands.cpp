@@ -151,7 +151,10 @@ LogicalResult CallOperands::assignToPogs(
     }
 
     // For positional variadics and packs, consume any positional operands.
-    if (pog.isPosVarArg() || pog.isPack()) {
+    // An inferred pack before '//' must leave positional parameters
+    // for the declarations after '//' (e.g. [*Ts: Movable, //, n: Int]).
+    if ((pog.isPosVarArg() && passingKind != PassingKind::Inferred) ||
+        pog.isPack()) {
       // Note that the contents will be captured in the posVariadicIdxs list.
       // Note this captures individual values as well as unpacks. A '**'
       // unpack carries no keyword name but binds only to '**kwargs'.
