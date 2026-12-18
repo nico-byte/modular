@@ -523,7 +523,12 @@ parseArgOrParamList(ParserBase &p, SmallVectorImpl<ParsedArgument> &parsedArgs,
           << argOrParam << " list";
       return;
     }
-    if (hasStarMarker) {
+    // A named inferred pack consumes no explicit parameters. Only allow
+    // the boundary immediately after the pack, never after a bare star
+    // or an intervening keyword-only parameter.
+    bool endsInPack = !parsedArgs.empty() && !parsedArgs.back().name.empty() &&
+                      parsedArgs.back().variadicKind == VariadicKind::PosVarArg;
+    if (hasStarMarker && !endsInPack) {
       p.emitError(loc, "cannot specify '//' marker after '*' marker in ")
           << argOrParam << " list";
       return;
@@ -539,6 +544,7 @@ parseArgOrParamList(ParserBase &p, SmallVectorImpl<ParsedArgument> &parsedArgs,
       arg.kwArgHandling = KWArgHandling::kInferred;
     }
 
+    defaultKWArgHandling = KWArgHandling::kPositionalOrKeyword;
     hasSlashSlashMarker = true;
   };
 
