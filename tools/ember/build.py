@@ -83,7 +83,7 @@ args = [
     "--curses=no",
     "-c",
     "opt",
-    "--//:mojo_version_label=+ember.5.dev2",
+    "--//:mojo_version_label=+ember.5",
     # Frozen stable source stamp. See README.md for the backend revision.
     "--//:modular_version_sha=0d89f5ee",
     "--//:max_version_label=",
