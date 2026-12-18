@@ -215,6 +215,12 @@ public:
 
   LogicalResult matchTypes(Type actualType, Type expectedType);
   LogicalResult matchParams(TypedAttr actualAttr, TypedAttr expectedAttr);
+  /// Match the callee's parameters to the expected signature in order.
+  /// Only inferred and implicit expected parameters may be skipped.
+  static std::optional<SmallVector<int64_t>>
+  getFunctionParamIndices(FnTypeGeneratorType actual,
+                          FnTypeGeneratorType expected);
+
   LogicalResult matchFunctionTypes(FnTypeGeneratorType actual,
                                    FnTypeGeneratorType expected,
                                    bool isPartiallyTypedActual = false);

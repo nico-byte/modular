@@ -303,6 +303,29 @@ void ParamMatcher::FailableScope::revert() {
   matcher.failureReason.reset();
 }
 
+std::optional<SmallVector<int64_t>>
+ParamMatcher::getFunctionParamIndices(FnTypeGeneratorType actual,
+                                      FnTypeGeneratorType expected) {
+  ArrayRef<Type> params = actual.getInputParamTypes();
+  if (params.size() > expected.getInputParamTypes().size())
+    return std::nullopt;
+
+  SmallVector<int64_t> indices;
+  for (auto [idx, type] : llvm::enumerate(expected.getInputParamTypes())) {
+    if (!params.empty() && params.front() == type) {
+      indices.push_back(idx);
+      params = params.drop_front();
+      continue;
+    }
+    auto kind = expected.getParamListAttrs().getPassingKind(idx);
+    if (kind != PassingKind::Inferred && kind != PassingKind::Implicit)
+      return std::nullopt;
+  }
+  if (!params.empty())
+    return std::nullopt;
+  return indices;
+}
+
 LogicalResult ParamMatcher::matchFunctionTypes(FnTypeGeneratorType actual,
                                                FnTypeGeneratorType expected,
                                                bool isPartiallyTypedActual) {
