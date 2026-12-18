@@ -15,7 +15,7 @@ tree=$(git write-tree)
 export GIT_INDEX_FILE="$tmp/index"
 git read-tree "$tree"
 git rm --quiet --cached -r --ignore-unmatch -- tools/ember
-expected=76f3802d252785eb55cc5f8ed12cdb1edd29ca90
+expected=c5da2a329e51d25758e488ca71cdd2b323aed597
 actual=$(git write-tree)
 if [[ "$actual" != "$expected" ]]; then
     echo "Expected backend tree $expected, found $actual" >&2
