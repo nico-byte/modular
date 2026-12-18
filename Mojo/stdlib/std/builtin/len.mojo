@@ -15,6 +15,8 @@
 These are Mojo built-ins, so you don't need to import them.
 """
 
+from std.builtin.variadics import TypeList
+
 # ===----------------------------------------------------------------------=== #
 #  Sized
 # ===----------------------------------------------------------------------=== #
@@ -181,3 +183,11 @@ def len[T: SizedRaising](value: T) raises -> Int:
         If the length cannot be computed.
     """
     return value.__len__()
+
+
+# Fold a pack length during dependent type matching, before the generic
+# Sized witness can be evaluated. Preserve the symbolic size for inference.
+@always_inline("builtin")
+def len(value: TypeList[...]) -> Int:
+    """Get the number of types in a type parameter pack."""
+    return value.length
