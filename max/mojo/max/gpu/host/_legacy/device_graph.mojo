@@ -30,8 +30,7 @@ from .launch_attribute import LaunchAttribute
 from std.collections.optional import OptionalReg
 from std.ffi import c_size_t, external_call
 from std.logger import Logger
-from std.sys import bit_width_of, size_of
-from std.memory.unsafe import bitcast
+from std.sys import size_of
 from std.reflection import call_location, SourceLocation
 from std.utils.lock import BlockingScopedLock, BlockingSpinLock
 from std.builtin.device_passable import DevicePassable
@@ -58,6 +57,7 @@ from .device_context import (
     LegacyDeviceFunction,
     LegacyHostBuffer,
     _FunctionEnqueuer,
+    _memset_value_as_u64,
 )
 from max.gpu.host._driver_common import (
     _check_dim_in_range,
@@ -2052,21 +2052,7 @@ struct LegacyDeviceGraphBuilder[arena_origin: ImmOrigin](Movable):
             an 8-byte memset whose high and low 32-bit halves differ as a
             single node, so such patterns will return an error.
         """
-        comptime bitwidth = bit_width_of[dtype]()
-        comptime assert (
-            bitwidth == 8 or bitwidth == 16 or bitwidth == 32 or bitwidth == 64
-        ), "bitwidth of memset dtype must be one of [8,16,32,64]"
-        var value: UInt64
-
-        comptime match bitwidth:
-            case 8:
-                value = UInt64(Int(bitcast[.uint8, 1](val)))
-            case 16:
-                value = UInt64(Int(bitcast[.uint16, 1](val)))
-            case 32:
-                value = UInt64(bitcast[.uint32, 1](val))
-            case _:
-                value = bitcast[.uint64, 1](val)
+        var value = _memset_value_as_u64[dtype](val)
 
         dependencies = self._merge_implicit(dependencies^)
         var dep_args = _pack_dep_args(dependencies)

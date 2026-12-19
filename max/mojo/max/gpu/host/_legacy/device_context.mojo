@@ -4842,21 +4842,7 @@ struct LegacyDeviceContext[target: CompilationTarget = default_accelerator()](
         Raises:
             If the operation fails.
         """
-        comptime bitwidth = bit_width_of[dtype]()
-        comptime assert (
-            bitwidth == 8 or bitwidth == 16 or bitwidth == 32 or bitwidth == 64
-        ), "bitwidth of memset dtype must be one of [8,16,32,64]"
-        var value: UInt64
-
-        comptime match bitwidth:
-            case 8:
-                value = UInt64(Int(bitcast[.uint8, 1](val)))
-            case 16:
-                value = UInt64(Int(bitcast[.uint16, 1](val)))
-            case 32:
-                value = UInt64(bitcast[.uint32, 1](val))
-            case _:
-                value = bitcast[.uint64, 1](val)
+        var value = _memset_value_as_u64[dtype](val)
 
         # const char *AsyncRT_DeviceContext_setMemory_async(const DeviceContext *ctx, const DeviceBuffer *dst, uint64_t val, size_t val_size)
         _checked(
@@ -4891,21 +4877,7 @@ struct LegacyDeviceContext[target: CompilationTarget = default_accelerator()](
         Raises:
             If the operation fails.
         """
-        comptime bitwidth = bit_width_of[dtype]()
-        comptime assert (
-            bitwidth == 8 or bitwidth == 16 or bitwidth == 32 or bitwidth == 64
-        ), "bitwidth of memset dtype must be one of [8,16,32,64]"
-        var value: UInt64
-
-        comptime match bitwidth:
-            case 8:
-                value = UInt64(Int(bitcast[.uint8, 1](val)))
-            case 16:
-                value = UInt64(Int(bitcast[.uint16, 1](val)))
-            case 32:
-                value = UInt64(bitcast[.uint32, 1](val))
-            case _:
-                value = bitcast[.uint64, 1](val)
+        var value = _memset_value_as_u64[dtype](val)
 
         # const char *AsyncRT_DeviceContext_setMemory_async(const DeviceContext *ctx, const DeviceBuffer *dst, uint64_t val, size_t val_size)
         _checked(
@@ -6098,3 +6070,27 @@ struct _LegacyDeviceContextScope[target: CompilationTarget]:
         ](
             self._handle,
         )
+
+
+def _memset_value_as_u64[dtype: DType](val: Scalar[dtype]) -> UInt64:
+    """Pack a scalar into the low bytes of the runtime memset pattern."""
+    comptime bitwidth = bit_width_of[dtype]()
+    comptime assert (
+        bitwidth == 8 or bitwidth == 16 or bitwidth == 32 or bitwidth == 64
+    ), "bitwidth of memset dtype must be one of [8,16,32,64]"
+    var value: UInt64
+
+    comptime match bitwidth:
+        case 8:
+            # A boolean is a predicate in registers but a byte in memory.
+            comptime if dtype == .bool:
+                value = UInt64(UInt8(val))
+            else:
+                value = UInt64(Int(bitcast[.uint8, 1](val)))
+        case 16:
+            value = UInt64(Int(bitcast[.uint16, 1](val)))
+        case 32:
+            value = UInt64(bitcast[.uint32, 1](val))
+        case _:
+            value = bitcast[.uint64, 1](val)
+    return value
