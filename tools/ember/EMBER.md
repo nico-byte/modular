@@ -1,6 +1,6 @@
 # Optional Ember validation
 
-The compiler and adapter tests in README.md use no training data. The optional checks below target [Ember commit e15891f7](https://github.com/nico-byte/ember/tree/e15891f7fc11aa6b1730be16ae446f64baa679a0). Use this exact source revision. The metadata version 0.4.6 by itself cannot distinguish local snapshots.
+The compiler and adapter tests in README.md use no training data. The optional checks below target [Ember commit e15891f7](https://github.com/embergrad/ember/tree/e15891f7fc11aa6b1730be16ae446f64baa679a0). Use this exact source revision. The metadata version 0.4.6 by itself cannot distinguish local snapshots.
 
 Use a fresh shell in the rebuilt SDK directory. Set SDK to the appropriate path before activation. These commands create an isolated Python environment and may download a large CUDA-enabled PyTorch distribution. Ensure your platform has a compatible PyTorch 2.15.0 wheel and driver. They preserve the upstream Mojo and MAX package requirements for Python glue. The actual extension is compiled explicitly with the selected compiler.
 
@@ -13,7 +13,7 @@ work=$(mktemp -d "$base/ember-test.XXXXXXXX")
 cd "$work"
 rev=e15891f7fc11aa6b1730be16ae446f64baa679a0
 git init -q ember-src
-git -C ember-src fetch --no-tags --depth=1 https://github.com/nico-byte/ember.git "$rev"
+git -C ember-src fetch --no-tags --depth=1 https://github.com/embergrad/ember.git "$rev"
 git -C ember-src checkout -q --detach "$rev"
 test "$(git -C ember-src rev-parse HEAD)" = "$rev"
 test "$(git -C ember-src rev-parse HEAD^{tree})" = dac7ee1eedc63ff0cf48e9bb430bd5a8adfda025
@@ -53,4 +53,4 @@ python -B -m pytest -p no:cacheprovider -q --tb=short \
 
 The local comparison reused a previously built wheel with SHA256 `9283e0fdf7678297232a0bcc5f9f99c2ab5cf2a30f9dc5330e2c81be75dde87b` and checked all 100 Python and Mojo source files. A fresh anonymous checkout and wheel build produced SHA256 `4265954e0a04b973b81374799b7f9ac43ec43b22eb91627fc720c79f0d0ad722`. All 100 source files matched byte for byte. Only METADATA and RECORD differed, due to the newer Python README packaged in the description. The included ember-sources.sha256 checks the source payload independently of packaging metadata. Check the source revision, extension location and selected SDK before interpreting the results.
 
-No dataset is needed for the synthetic graph, model, loss and checkpoint tests. Larger detector experiments require separately prepared Open Images data and local telemetry. See the [experiment guide](https://github.com/nico-byte/ember/blob/e15891f7fc11aa6b1730be16ae446f64baa679a0/experiments/yolo/README.md) and [input pipeline](https://github.com/nico-byte/ember/blob/e15891f7fc11aa6b1730be16ae446f64baa679a0/experiments/yolo/LOADER.md). Neither datasets nor model weights are included here.
+No dataset is needed for the synthetic graph, model, loss and checkpoint tests. Larger detector experiments require separately prepared Open Images data and local telemetry. See the [experiment guide](https://github.com/embergrad/ember/blob/e15891f7fc11aa6b1730be16ae446f64baa679a0/experiments/yolo/README.md) and [input pipeline](https://github.com/embergrad/ember/blob/e15891f7fc11aa6b1730be16ae446f64baa679a0/experiments/yolo/LOADER.md). Neither datasets nor model weights are included here.

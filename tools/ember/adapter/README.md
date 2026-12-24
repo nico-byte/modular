@@ -2,7 +2,7 @@
 
 This is a local Linux x86-64 experiment for a stable Ember toolchain.
 The base is [Mojo 1.2.0](https://github.com/modular/modular/tree/527d069ee11a41ac5320af1f9402db0a66b2b868)
-plus [Ember's stable patches](https://github.com/nico-byte/modular/tree/0d89f5ee9ba97db9f101825f61e8910805f71a15).
+plus [Ember's stable patches](https://github.com/embergrad/modular/tree/0d89f5ee9ba97db9f101825f61e8910805f71a15).
 The compiler, standard library and MAX sources remain based on that tag.
 LLVM remains pinned to 8d4fc8f1d17e64e1826346a0230a87b50ec371e4. The
 compiler requires new code and build changes, so its outputs have a
@@ -125,7 +125,7 @@ assertion with marker 2 (timeout), while the readback was correct at
 The standalone graph reset fixture is derived from the tagged graph
 builder test. The Modular-derived files retain their original license
 headers. probes/ember_init.mojo is an unmodified copy of
-[Ember's initialization module](https://github.com/nico-byte/ember/blob/e15891f7fc11aa6b1730be16ae446f64baa679a0/ember/nn/init.mojo)
+[Ember's initialization module](https://github.com/embergrad/ember/blob/e15891f7fc11aa6b1730be16ae446f64baa679a0/ember/nn/init.mojo)
 under the included Apache-2.0 license in probes/EMBER_LICENSE.
 
 Final check: libraries.sh passed on +ember.3 including SM80 and SM120 PTX

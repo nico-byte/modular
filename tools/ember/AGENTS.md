@@ -1,7 +1,7 @@
 # Ember compiler and SDK maintenance
 
 This guidance supplements the [upstream instructions](../../AGENTS.md) for
-`tools/ember/` in the `nico-byte/modular` fork. Keep the upstream file intact.
+`tools/ember/` in the `embergrad/modular` fork. Keep the upstream file intact.
 For compiler or library edits elsewhere, also read the guidance in that subtree.
 
 ## Compatibility
