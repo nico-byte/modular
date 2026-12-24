@@ -30,4 +30,4 @@ libraries.sh covers the library patches on the GPU:
 - The graph builder suite passes, including the replay reset test.
 - numeric.mojo prints 256 default `exp`, `log`, `tanh`, sigmoid, `pow` and bfloat16 results. Their SHA-256 must equal the output of official Mojo 1.3.0 (421b1046) on the same host and GPU, which shows the fork leaves default math unchanged.
 
-The numerical SHA is specific to this GPU and driver. probes/ember_init.mojo is an unmodified copy of [Ember's initialization module](https://github.com/nico-byte/ember/blob/e15891f7fc11aa6b1730be16ae446f64baa679a0/ember/nn/init.mojo) under the included Apache-2.0 license in probes/EMBER_LICENSE.
+The numerical SHA is specific to this GPU and driver. probes/ember_init.mojo is an unmodified copy of [Ember's initialization module](https://github.com/embergrad/ember/blob/e15891f7fc11aa6b1730be16ae446f64baa679a0/ember/nn/init.mojo) under the included Apache-2.0 license in probes/EMBER_LICENSE.
